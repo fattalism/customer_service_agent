@@ -1,21 +1,26 @@
 import httpx
 import urllib
+from dotenv import load_dotenv
 
-def http_request(method:str, endpoint:str, payload:dict|None = None) -> dict:
-    base_url = 'http://127.0.0.1:8000'
+config = dotenv_values(".env")
+
+
+def http_request(method: str, endpoint: str, payload: dict | None = None) -> dict:
+    base_url = config['ROOT_URL']
 
     try:
         response = httpx.request(method=method,
-        url=urllib.parse.urljoin(base=base_url,url=endpoint),
-        json=payload)
+                                 url=urllib.parse.urljoin(
+                                     base=base_url, url=endpoint),
+                                 json=payload)
     except httpx.ConnectError:
-        return {"success": False, "status_code": None, "data":None, "error": "OMS unavailable"}
+        return {"success": False, "status_code": None, "data": None, "error": "OMS unavailable"}
     except httpx.TimeoutException:
-        return {"success": False, "status_code": None, "data":None, "error": "OMS request timed out"}
+        return {"success": False, "status_code": None, "data": None, "error": "OMS request timed out"}
 
     status_code = response.status_code
     data = response.json() if response.content else None
-    success = status_code >=200 and status_code <300
+    success = status_code >= 200 and status_code < 300
     error = None
 
     if not success:
@@ -31,11 +36,13 @@ def http_request(method:str, endpoint:str, payload:dict|None = None) -> dict:
         "error": error
     }
 
+
 def get_order_details(order_id: str) -> dict:
     response = http_request(
         method='get',
         endpoint=f'/orders/{order_id}')
     return response
+
 
 def cancel_order(order_id: str) -> dict:
     response = http_request(
@@ -43,8 +50,9 @@ def cancel_order(order_id: str) -> dict:
         endpoint=f'/orders/{order_id}/cancel')
     return response
 
-def create_order(customer_id:str, items:list) -> dict:
-    payload = {'customer_id': customer_id, "items":items}
+
+def create_order(customer_id: str, items: list) -> dict:
+    payload = {'customer_id': customer_id, "items": items}
     response = http_request(
         method='post',
         endpoint=f'/orders',
