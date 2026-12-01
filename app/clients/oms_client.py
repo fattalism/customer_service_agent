@@ -1,6 +1,7 @@
 import httpx
 import urllib
 from dotenv import dotenv_values
+from json import JSONDecodeError
 
 config = dotenv_values(".env")
 
@@ -19,15 +20,27 @@ def http_request(method: str, endpoint: str, payload: dict | None = None) -> dic
         return {"success": False, "status_code": None, "data": None, "error": "OMS request timed out"}
 
     status_code = response.status_code
-    data = response.json() if response.content else None
     success = status_code >= 200 and status_code < 300
+
     error = None
+    if response.content:
+        try:
+            data = response.json()
+        except JSONDecodeError:
+            data = None
+            error = "OMS returned an unreadable response"
+            success = False
+
+    else:
+        data = None
 
     if not success:
         if isinstance(data, dict):
-            error = data.get("detail") or "HTTP request failed"
+            if error is None:
+                error = data.get("detail") or "HTTP request failed"
         else:
-            error = "HTTP request failed"
+            if error is None:
+                error = "HTTP request failed"
 
     return {
         "success": success,
